@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Pet Trainer Ultimate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Animasi Bubble */
+        .bubble-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden; z-index: -1;
+        }
+        .bubble {
+            position: absolute; bottom: -100px; background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%; animation: rise linear infinite;
+        }
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0); opacity: 0; }
+            50% { opacity: 0.5; }
+            100% { transform: translateY(-110vh) scale(1); opacity: 0; }
+        }
+
+        /* Styling Utama */
+        *{ margin:0; padding:0; box-sizing:border-box; font-family:Poppins,sans-serif; }
+        body{ background:linear-gradient(135deg,#ffe4f2,#dff6ff); min-height:100vh; padding:20px; color:#444; transition:.3s; overflow-x: hidden; }
+        body.dark{ background:linear-gradient(135deg,#1f2235,#2f3550); color:#fff; }
+        body.dark .card{ background:#313652; color:#fff; }
+        body.dark input, body.dark select{ background:#454b6d; color:#fff; }
+        .container{ max-width:720px; margin:auto; position: relative; z-index: 1; }
+        .hidden{ display:none; }
+        h2{ text-align:center; color:#ff63a5; font-size:34px; margin-bottom:20px; }
+        .card{ background:#fff; padding:22px; border-radius:30px; margin-top:18px; box-shadow:0 8px 20px rgba(0,0,0,.08); }
+        input,select{ width:100%; padding:14px; margin-top:12px; border:none; border-radius:18px; background:#f5f5f5; outline:none; }
+        button{ border:none; padding:12px 18px; margin:5px; border-radius:18px; font-weight:600; cursor:pointer; background:linear-gradient(135deg,#a29bfe,#81ecec); color:white; transition:.3s; }
+        button:hover{ transform:scale(1.03); }
+        .petGrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+        .progressBox{ height:15px; background:#eee; border-radius:20px; overflow:hidden; margin-top:10px; }
+        .progressBar{ height:100%; background:linear-gradient(135deg,#a29bfe,#81ecec); }
+        .percent{ text-align:right; font-size:13px; margin-top:5px; }
+        @media(max-width:600px){ .petGrid{ grid-template-columns:repeat(2,1fr); } }
+    </style>
+</head>
+<body>
+
+<div class="bubble-bg" id="bubbles"></div>
+
+<div id="login" class="container">
+    <h2>🐾 Pet Trainer</h2>
+    <div class="card">
+        <input type="email" id="email" placeholder="Masukkan Email">
+        <input type="password" id="pw" placeholder="Masukkan Password">
+        <button onclick="loginApp()" style="width:100%; margin-top:10px;">Masuk 💖</button>
+        <button onclick="toggleDark()" style="width:100%; background:#444;">🌙 Toggle Dark Mode</button>
+    </div>
+</div>
+
+<div id="home" class="container hidden">
+    <h2>🐶 Pilih Hewan</h2>
+    <div class="card">
+        <div class="petGrid">
+            <button onclick="bukaKategori('kucing')">🐱 Kucing</button>
+            <button onclick="bukaKategori('anjing')">🐶 Anjing</button>
+            <button onclick="bukaKategori('burung')">🐦 Burung</button>
+            <button onclick="bukaKategori('ikan')">🐟 Ikan</button>
+            <button onclick="bukaKategori('kecil')">🐹 Hewan Kecil</button>
+            <button onclick="bukaKategori('reptil')">🦎 Reptil</button>
+        </div>
+    </div>
+    <div id="kategori"></div>
+</div>
+
+<div id="trainer" class="container hidden">
+    <h2 id="judul"></h2>
+    <button onclick="kembali()" style="background:#ff7675;">⬅ Kembali</button>
+    <div class="card">
+        <input id="namaPet" placeholder="Nama hewan peliharaanmu">
+        <select id="menuLatihan" onchange="pilihMenu()"></select>
+        <input id="latihan" class="hidden" placeholder="Latihan custom">
+        <input type="number" id="hari" placeholder="Jumlah hari target">
+        <button onclick="tambah()" style="width:100%;">Tambah Latihan ✨</button>
+    </div>
+    <div id="list"></div>
+</div>
+
+<script>
+// Generate Bubbles
+const bubblesContainer = document.getElementById('bubbles');
+for(let i=0; i<15; i++){
+    let b = document.createElement('div');
+    b.className = 'bubble';
+    let size = Math.random() * 50 + 20 + 'px';
+    b.style.width = size; b.style.height = size;
+    b.style.left = Math.random() * 100 + '%';
+    b.style.animationDuration = Math.random() * 5 + 5 + 's';
+    b.style.animationDelay = Math.random() * 5 + 's';
+    bubblesContainer.appendChild(b);
+}
+
+// Database & Fungsi Lainnya (Sama seperti sebelumnya)
+const databasePet = {
+    kucing: { nama: ["Persia", "Anggora", "Maine Coon", "British", "Siam", "Bengal", "Sphynx", "Ragdoll", "Scottish Fold", "Russian Blue"], latihan: ["Toilet Training", "Datang saat dipanggil", "Tidak mencakar", "Lompat ke kursi", "Salam", "Berhenti mengeong", "Duduk", "Tidur di kasur", "Masuk kandang", "Tidak menggigit kabel", "Fokus", "Jalan pakai tali", "Sikat bulu", "Menangkap laser", "Respons nama", "Main bola", "Tidak naik meja", "Menunggu makan", "Minum air mancur", "Adaptasi"] },
+    anjing: { nama: ["Golden", "Husky", "Corgi", "Poodle", "Beagle", "Pomeranian", "German Shepherd", "Bulldog", "Shiba Inu", "Chihuahua"], latihan: ["Duduk", "Stay", "Jabat Tangan", "Toilet Training", "Berbaring", "Tidak menggigit", "Datang", "Heel", "Lompat rintangan", "Diam saat tamu", "Ambil barang", "Tidak menggonggong", "Roll", "Putar", "Tunggu makan", "Cari mainan", "Respons peluit", "Tidur di box", "Jalan santai", "Sosialisasi"] },
+    burung: { nama: ["Lovebird", "Kenari", "Parkit", "Murai", "Kakatua", "Jalak", "Nuri", "Finch", "Merpati", "Cockatiel"], latihan: ["Naik tangan", "Bersiul", "Masuk kandang", "Fokus", "Terbang ke pemilik", "Mandi sendiri", "Tidak mematuk", "Berdiri di dahan", "Ganti makan", "Respons suara", "Trik putar", "Trik terbang", "Tidur tepat waktu", "Tidak berisik", "Jinak", "Adaptasi", "Berdiri satu kaki", "Belajar bicara", "Main cermin", "Makan tangan"] },
+    ikan: { nama: ["Cupang", "Koi", "Arwana", "Louhan", "Guppy", "Molly", "Koki", "Discus", "Oscar", "Neon Tetra"], latihan: ["Makan teratur", "Respons gerakan", "Fokus makanan", "Belajar rintangan", "Jumping", "Berhenti titik", "Ikuti jari", "Renang melingkar", "Masuk gua", "Adaptasi air", "Tidak nabrak kaca", "Pemisahan pakan", "Respons cahaya", "Main bola ringan", "Tetap tenang", "Kebersihan diri", "Sosialisasi tank", "Makan sayuran", "Tidur tenang", "Respons getaran"] },
+    kecil: { nama: ["Hamster", "Kelinci", "Sugar Glider", "Marmut", "Chinchilla", "Tupai", "Landak Mini", "Gerbil", "Degu", "Mouse"], latihan: ["Adaptasi", "Masuk rumah", "Main roda", "Minum teratur", "Toilet", "Tidak gigit", "Naik tangan", "Sosialisasi", "Cari camilan", "Berdiri", "Jalan lorong", "Menunggu makan", "Sikat bulu", "Main bola", "Tidur sarang", "Respons suara", "Jalan harness", "Berhenti lari", "Makan sayur", "Kenal nama"] },
+    reptil: { nama: ["Iguana", "Gecko", "Kura-kura", "Ular Piton", "Boa", "Chameleon", "Monitor", "Skink", "Bearded Dragon", "Katak"], latihan: ["Adaptasi suhu", "Makan pinset", "Handling", "Shedding lancar", "Masuk kandang", "Respons UV", "Duduk tenang", "Fokus makanan", "Mandi hangat", "Jalan area", "Respons sentuh", "Sosialisasi", "Menunggu pakan", "Tidur shelter", "Tidak agresif", "Kebersihan", "Respons gerak", "Memanjat", "Makan buah", "Tidak stres"] }
+};
+
+let semuaData = {}, petAktif = "", kategoriAktif = "";
+
+function loginApp(){
+    if(email.value==="trainingpet@gmail.com" && pw.value==="1234"){
+        login.classList.add("hidden"); home.classList.remove("hidden");
+    } else { alert("Email / Password salah!"); }
+}
+function toggleDark(){ document.body.classList.toggle("dark"); }
+function bukaKategori(jenis){
+    kategoriAktif = jenis;
+    let html = `<div class='card'><h3>Jenis ${jenis.toUpperCase()}</h3><div class='petGrid'>`;
+    databasePet[jenis].nama.forEach(n => html += `<button onclick="pilih('${n}')">${n}</button>`);
+    kategori.innerHTML = html + `</div></div>`;
+}
+function pilih(p){
+    petAktif = p; if(!semuaData[p]) semuaData[p] = [];
+    home.classList.add("hidden"); trainer.classList.remove("hidden");
+    judul.innerText = "Training " + p;
+    menuLatihan.innerHTML = `<option value=''>🎯 Pilih Latihan</option>`;
+    databasePet[kategoriAktif].latihan.forEach(l => menuLatihan.innerHTML += `<option value="${l}">${l}</option>`);
+    menuLatihan.innerHTML += `<option value="Custom">Custom</option>`;
+    render();
+}
+function pilihMenu(){ latihan.className = (menuLatihan.value=="Custom") ? "" : "hidden"; latihan.value = (menuLatihan.value=="Custom") ? "" : menuLatihan.value; }
+function kembali(){ trainer.classList.add("hidden"); home.classList.remove("hidden"); }
+function tambah(){
+    if(latihan.value=="" || hari.value=="") return alert("Isi data!");
+    semuaData[petAktif].push({pet:petAktif, nama:latihan.value, total:parseInt(hari.value), done:0, catatan:[]});
+    latihan.value=""; hari.value=""; menuLatihan.value=""; latihan.classList.add("hidden");
+    render();
+}
+function tambahHari(i){
+    let inputField = document.getElementById('inputCatatan' + i);
+    let val = inputField.value;
+    if(val.trim() !== ""){
+        semuaData[petAktif][i].done++;
+        semuaData[petAktif][i].catatan.push(val);
+        inputField.value = "";
+        render();
+    } else { alert("Tuliskan perkembangan hari ini!"); }
+}
+function render(){
+    list.innerHTML = "";
+    semuaData[petAktif].forEach((d, i) => {
+        let p = Math.round((d.done/d.total)*100);
+        let listCatatan = d.catatan.map((c, idx) => `<li style="font-size:12px">Hari ${idx+1}: ${c}</li>`).join("");
+        list.innerHTML += `<div class='card'><h3>🐾 ${d.pet}</h3><p>🎯 ${d.nama}</p>${d.done}/${d.total} hari<div class='progressBox'><div class='progressBar' style='width:${p}%'></div></div><div class='percent'>${p}%</div>
+        <ul style="margin:10px 0 10px 20px">${listCatatan}</ul>
+        <input type="text" id="inputCatatan${i}" placeholder="Ketik perkembangan hari ini...">
+        <button style="width:100%" onclick='tambahHari(${i})'>✅ Update Progres</button></div>`;
+    });
+}
+</script>
+</body>
+</html>
